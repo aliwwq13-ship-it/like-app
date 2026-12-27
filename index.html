@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Like App — Next-Level Short Video</title>
+<style>
+  :root {
+    --bg: #07070c;
+    --surface: #12121c;
+    --surface-2: #1b1b29;
+    --glass: rgba(16, 16, 28, 0.62);
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f5f7ff;
+    --muted: #a6aec9;
+    --accent: #ff2e63;
+    --accent-2: #7c3aed;
+    --cyan: #00e5ff;
+    --green: #22c55e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(124, 58, 237, 0.25), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(255, 46, 99, 0.20), transparent 45%),
+      #050509;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 430px;
+    max-height: 900px;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255,255,255,0.08);
+  }
+
+  @media (min-width: 500px) {
+    .app-shell {
+      height: 92vh;
+      border-radius: 34px;
+    }
+  }
+
+  /* Top Bar */
+  .top-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 20;
+    padding: 14px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(to bottom, rgba(7,7,12,0.85), transparent);
+    pointer-events: none;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: auto;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 19px;
+    letter-spacing: -0.4px;
+  }
+  .brand-badge {
+    width: 28px; height: 28px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center;
+    box-shadow: 0 4px 14px rgba(255, 46, 99, 0.45);
+  }
+  .cart-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cart-count {
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+  .filter-pills::-webkit-scrollbar { display: none; }
+  .pill {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #d6dcf5;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pill.active {
+    background: #fff;
+    color: #09090f;
+    border-color: #fff;
+  }
+
+  /* Views */
+  .view {
+    display: none;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+  .view.active { display: flex; flex-direction: column; }
+
+  /* Vertical Feed */
+  .feed {
+    flex: 1;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+  }
+  .feed::-webkit-scrollbar { display: none; }
+
+  .reel {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    user-select: none;
+  }
+
+  .reel-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .reel-visual {
+    position: absolute;
+    inset: -15%;
+    filter: saturate(1.2);
+    animation: floatBg 11s ease-in-out infinite alternate;
+  }
+  @keyframes floatBg {
+    0% { transform: scale(1) translate(0, 0) rotate(0deg); }
+    100% { transform: scale(1.12) translate(-3%, 4%) rotate(3deg); }
+  }
+  .reel-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, rgba(6,6,12,0.92) 0%, rgba(6,6,12,0.22) 45%, rgba(6,6,12,0.5) 100%);
+  }
+
+  .reel-progress {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.16);
+    z-index: 15;
+  }
+  .reel-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--cyan));
+    animation: progress 10s linear infinite;
+  }
+  .reel.paused .reel-progress-bar,
+  .reel.paused .reel-visual { animation-play-state: paused; }
+  @keyframes progress { from { width: 0%; } to { width: 100%; } }
+
+  /* Center floating graphic / emoji badge */
+  .reel-stage {
+    position: absolute;
+    top: 24%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    text-align: center;
+    pointer-events: none;
+    width: 82%;
+  }
+  .stage-emoji {
+    font-size: 74px;
+    filter: drop-shadow(0 12px 26px rgba(0,0,0,0.45));
+    animation: bob 3.2s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .stage-headline {
+    margin-top: 10px;
+    font-size: 20px;
+    font-weight: 800;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.65);
+    line-height: 1.2;
+  }
+  .stage-tag {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    backdrop-filter: blur(8px);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  /* Heart burst */
+  .heart-burst {
+    position: absolute;
+    font-size: 92px;
+    pointer-events: none;
+    z-index: 30;
+    transform: translate(-50%, -50%) scale(0);
+    animation: burst 0.7s ease-out forwards;
+  }
+  @keyframes burst {
+    0% { transform: translate(-50%, -50%) scale(0.2) rotate(-12deg); opacity: 1; }
+    50% { transform: translate(-50%, -50%) scale(1.25) rotate(8deg); opacity: 1; }
+    100% { transform: translate(-50%, -75%) scale(1.4) rotate(0deg); opacity: 0; }
+  }
+
+  /* Bottom overlay info */
+  .reel-content {
+    position: relative;
+    z-index: 10;
+    padding: 0 74px 86px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Unique Interactive Poll Card */
+  .poll-card {
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 12px;
+  }
+  .poll-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--cyan);
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .poll-option {
+    position: relative;
+    margin-top: 6px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .poll-fill {
+    position: absolute;
+    inset: 0;
+    width: 0%;
+    background: linear-gradient(90deg, rgba(124,58,237,0.55), rgba(0,229,255,0.38));
+    transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 0;
+  }
+  .poll-option span { position: relative; z-index: 1; }
+
+  /* Shoppable Chip */
+  .shop-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    align-self: flex-start;
+    background: rgba(15, 15, 25, 0.82);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 7px 11px 7px 8px;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .shop-chip:active { transform: scale(0.96); }
+  .shop-icon {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #22c55e, #0ea5e9);
+    display: grid; place-items: center;
+    font-size: 17px;
+  }
+  .shop-info { display: flex; flex-direction: column; }
+  .shop-name { font-size: 12px; font-weight: 700; }
+  .shop-price { font-size: 11px; color: #7ef9c8; font-weight: 700; }
+
+  .creator-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .creator-handle { font-weight: 800; font-size: 15px; }
+  .verified-dot {
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: var(--cyan);
+    color: #050509;
+    font-size: 10px;
+    font-weight: 900;
+    display: grid; place-items: center;
+  }
+  .caption { font-size: 13.5px; line-height: 1.38; color: #eef1ff; }
+  .sound-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Right Action Rail */
+  .action-rail {
+    position: absolute;
+    right: 11px;
+    bottom: 92px;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+  .avatar-wrap {
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .avatar {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    display: grid; place-items: center;
+    font-weight: 800;
+    font-size: 18px;
+    color: #fff;
+  }
+  .follow-btn {
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 21px; height: 21px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 900;
+    font-size: 14px;
+    display: grid; place-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(255,46,99,0.6);
+  }
+  .follow-btn.following { background: var(--green); }
+
+  .rail-btn {
+    background: none;
+    border: none;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.65);
+  }
+  .rail-btn .icon-circle {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: rgba(16,16,28,0.45);
+    backdrop-filter: blur(8px);
+    display: grid; place-items: center;
+    font-size: 20px;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .rail-btn:active .icon-circle { transform: scale(0.88); }
+  .rail-btn.liked .icon-circle { color: var(--accent); background: rgba(255,46,99,0.22); }
+  .rail-btn.saved .icon-circle { color: #facc15; background: rgba(250,204,21,0.2); }
+
+  /* Explore / Inbox / Profile Views */
+  .page-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 15px 96px;
+  }
+  .page-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .search-box {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    margin-bottom: 16px;
+    outline: none;
+  }
+  .explore-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .explore-card {
+    height: 185px;
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .explore-card .e-emoji { font-size: 36px; }
+  .explore-card .e-title { font-size: 13px; font-weight: 800; line-height: 1.25; }
+  .explore-card .e-meta { font-size: 11px; color: rgba(255,255,255,0.8); }
+
+  .notif-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+  .notif-dot {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    display: grid; place-items: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .profile-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 0 18px;
+  }
+  .profile-pic {
+    width: 82px; height: 82px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center;
+    font-size: 34px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    box-shadow: 0 10px 28px rgba(124,58,237,0.45);
+  }
+  .stats-row {
+    display: flex;
+    gap: 26px;
+    margin-top: 14px;
+  }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { font-size: 11px; color: var(--muted); }
+
+  /* Pro TikTok-style Vinyl Disc, Video, Coins & Speed */
+  .reel-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+  }
+  .vinyl-disc {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ff2e63 0 24%, #111 26% 52%, #2a2a3b 54% 100%);
+    border: 2px solid rgba(255,255,255,0.45);
+    display: grid; place-items: center;
+    font-size: 13px;
+    animation: spinDisc 5s linear infinite;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .reel.paused .vinyl-disc { animation-play-state: paused; }
+  @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .coin-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.4);
+    color: #fde047;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .speed-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: auto;
+  }
+  .file-label {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px dashed rgba(0,229,255,0.5);
+    background: rgba(0,229,255,0.06);
+    color: var(--cyan);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 68px;
+    background: rgba(10, 10, 18, 0.92);
+    backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 30;
+    padding-bottom: 6px;
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-btn.active { color: #fff; }
+  .nav-btn .n-icon { font-size: 20px; }
+  .create-btn {
+    width: 48px; height: 34px;
+    border-radius: 11px;
+    border: none;
+    background: linear-gradient(90deg, var(--cyan), var(--accent));
+    color: #fff;
+    font-size: 22px;
+    font-weight: 800;
+    display: grid; place-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(255,46,99,0.45);
+  }
+
+  /* Bottom Sheets / Modals */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.58);
+    z-index: 40;
+    display: none;
+    align-items: flex-end;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-height: 70%;
+    background: var(--surface);
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    border-top: 1px solid var(--border);
+    padding: 14px 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: slideUp 0.22s ease-out;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .sheet-handle {
+    width: 38px; height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.22);
+    margin: 0 auto;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .close-btn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: #fff;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .comments-list {
+    overflow-y: auto;
+    max-height: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .comment-item {
+    background: var(--surface-2);
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+  .comment-item b { color: var(--cyan); font-size: 12px; display: block; margin-bottom: 2px; }
+  .comment-form {
+    display: flex;
+    gap: 8px;
+  }
+  .comment-form input, .create-input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  .primary-btn {
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(18, 18, 28, 0.94);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Top Bar (visible on Home) -->
+  <header id="topBar" class="top-bar">
+    <div class="top-row">
+      <div class="brand">
+        <div class="brand-badge">L</div>
+        <span>Like App</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="coin-pill">🪙 <span id="coinCount">250</span></span>
+        <button class="cart-pill" onclick="openCart()">
+          🛒 Cart <span id="cartCount" class="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+    <div class="filter-pills">
+      <button class="pill active" onclick="filterFeed('all', this)">For You</button>
+      <button class="pill" onclick="filterFeed('polls', this)">Live Polls</button>
+      <button class="pill" onclick="filterFeed('shop', this)">Shop</button>
+      <button class="pill" onclick="filterFeed('skills', this)">60s Skills</button>
+    </div>
+  </header>
+
+  <!-- HOME FEED VIEW -->
+  <section id="view-home" class="view active">
+    <div id="feed" class="feed"></div>
+  </section>
+
+  <!-- EXPLORE VIEW -->
+  <section id="view-explore" class="view">
+    <div class="page-scroll">
+      <div class="page-title">Explore Trending</div>
+      <input id="searchInput" class="search-box" placeholder="Search reels, skills, or products..." oninput="renderExplore()" />
+      <div id="exploreGrid" class="explore-grid"></div>
+    </div>
+  </section>
+
+  <!-- INBOX VIEW -->
+  <section id="view-inbox" class="view">
+    <div class="page-scroll">
+      <div class="page-title">Activity</div>
+      <div id="notifList"></div>
+    </div>
+  </section>
+
+  <!-- PROFILE VIEW -->
+  <section id="view-profile" class="view">
+    <div class="page-scroll">
+      <div class="profile-header">
+        <div class="profile-pic">S</div>
+        <h2>Saifullah</h2>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">@saifullah_like • Creator</div>
+        <div class="stats-row">
+          <div class="stat"><b id="statFollowing">12</b><span>Following</span></div>
+          <div class="stat"><b>1.4K</b><span>Followers</span></div>
+          <div class="stat"><b id="statLikes">0</b><span>Liked</span></div>
+        </div>
+      </div>
+      <div class="page-title" style="font-size:16px;">Your Saved & Liked Reels</div>
+      <div id="profileGrid" class="explore-grid"></div>
+    </div>
+  </section>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="n-icon">🏠</span><span>Home</span>
+    </button>
+    <button class="nav-btn" data-tab="explore" onclick="switchTab('explore')">
+      <span class="n-icon">🔥</span><span>Explore</span>
+    </button>
+    <button class="create-btn" onclick="openCreate()" title="Create Reel">+</button>
+    <button class="nav-btn" data-tab="inbox" onclick="switchTab('inbox')">
+      <span class="n-icon">🔔</span><span>Activity</span>
+    </button>
+    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+      <span class="n-icon">👤</span><span>Profile</span>
+    </button>
+  </nav>
+
+  <!-- COMMENTS SHEET -->
+  <div id="commentsSheet" class="sheet-backdrop" onclick="closeIfBackdrop(event, 'commentsSheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span id="commentsTitle">Comments</span>
+        <button class="close-btn" onclick="closeSheet('commentsSheet')">✕</button>
+      </div>
+      <div id="commentsList" class="comments-list"></div>
+      <form class="comment-form" onsubmit="submitComment(event)">
+        <input id="commentInput" placeholder="Write a comment..." required />
+        <button type="submit" class="primary-btn">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE REEL SHEET -->
+  <div id="createSheet" class="sheet-backdrop" onclick="closeIfBackdrop(event, 'createSheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span>Create a Like Reel</span>
+        <button class="close-btn" onclick="closeSheet('createSheet')">✕</button>
+      </div>
+      <input id="newTitle" class="create-input" placeholder="Reel headline (e.g. My First Drone Shot)" />
+      <input id="newCaption" class="create-input" placeholder="Caption + #hashtags" />
+      <input id="newPoll" class="create-input" placeholder="Optional live poll question" />
+      <label class="file-label">
+        🎬 Upload Real Video (MP4 / WebM — Optional)
+        <input id="newVideo" type="file" accept="video/*" style="display:none" onchange="document.getElementById('filePicked').textContent = this.files[0] ? 'Selected: ' + this.files[0].name : ''" />
+      </label>
+      <div id="filePicked" style="font-size:11px;color:var(--green);text-align:center;"></div>
+      <button class="primary-btn" onclick="publishReel()">Publish to Feed 🚀</button>
+    </div>
+  </div>
+
+  <!-- CART SHEET -->
+  <div id="cartSheet" class="sheet-backdrop" onclick="closeIfBackdrop(event, 'cartSheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span>Your Like Shop Cart</span>
+        <button class="close-btn" onclick="closeSheet('cartSheet')">✕</button>
+      </div>
+      <div id="cartItems" class="comments-list"></div>
+      <button class="primary-btn" onclick="checkoutCart()">Place Demo Order</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const reels = [
+  {
+    id: 1,
+    creator: "@ayesha.codes",
+    avatar: "A",
+    avatarBg: "linear-gradient(135deg,#ec4899,#8b5cf6)",
+    verified: true,
+    category: "skills",
+    emoji: "⚡",
+    headline: "3 Excel Tricks That Save 2 Hours",
+    tag: "60s Skill",
+    caption: "Clean duplicate bank data in seconds using XLOOKUP + Flash Fill! #DataSkills #LikeApp",
+    sound: "Original Audio • Focus Beats",
+    bg: "radial-gradient(circle at 20% 20%, #7c3aed, #1e1b4b 55%, #07070c)",
+    likes: 14200,
+    liked: false,
+    saved: false,
+    following: false,
+    poll: {
+      question: "Live Poll: Which tool do you use more?",
+      voted: null,
+      options: [
+        { label: "Excel / Sheets", votes: 68 },
+        { label: "Python / SQL", votes: 32 }
+      ]
+    },
+    product: null,
+    comments: [
+      { user: "@hamza_dev", text: "Flash Fill literally saved my deadline today!" },
+      { user: "@zainab.k", text: "Part 2 please 🙏" }
+    ]
+  },
+  {
+    id: 2,
+    creator: "@lahore.drops",
+    avatar: "L",
+    avatarBg: "linear-gradient(135deg,#10b981,#06b6d4)",
+    verified: true,
+    category: "shop",
+    emoji: "🎧",
+    headline: "Wireless ANC Earbuds Review",
+    tag: "Shoppable Reel",
+    caption: "Tested in busy traffic — crystal clear mic & 28h battery. Tap below to add to cart! #Gadgets #Shop",
+    sound: "Trending • Neon Pulse",
+    bg: "radial-gradient(circle at 80% 25%, #0891b2, #0f172a 55%, #050509)",
+    likes: 9840,
+    liked: false,
+    saved: false,
+    following: false,
+    poll: null,
+    product: { name: "LikePods Pro ANC", price: "PKR 4,999", icon: "🎧" },
+    comments: [
+      { user: "@ali_raza", text: "Battery timing really good?" },
+      { user: "@lahore.drops", text: "Yes bro, full week on one case charge!" }
+    ]
+  },
+  {
+    id: 3,
+    creator: "@umer.travels",
+    avatar: "U",
+    avatarBg: "linear-gradient(135deg,#f59e0b,#ef4444)",
+    verified: false,
+    category: "polls",
+    emoji: "🏔️",
+    headline: "Hunza vs Skardu in Winter?",
+    tag: "Live Debate",
+    caption: "Snow views hit different! Vote below and drop your favorite spot in the comments 👇 #TravelPK",
+    sound: "Acoustic Chill • Mountain Air",
+    bg: "radial-gradient(circle at 50% 15%, #db2777, #312e81 55%, #06060c)",
+    likes: 23100,
+    liked: false,
+    saved: false,
+    following: false,
+    poll: {
+      question: "Where would you go this weekend?",
+      voted: null,
+      options: [
+        { label: "Hunza Valley", votes: 54 },
+        { label: "Skardu Lakes", votes: 46 }
+      ]
+    },
+    product: { name: "Winter Travel Guide PDF", price: "PKR 450", icon: "🗺️" },
+    comments: [
+      { user: "@sara.m", text: "Hunza forever ❤️" }
+    ]
+  },
+  {
+    id: 4,
+    creator: "@chef.bilal",
+    avatar: "B",
+    avatarBg: "linear-gradient(135deg,#f97316,#eab308)",
+    verified: true,
+    category: "skills",
+    emoji: "🔥",
+    headline: "1-Minute Crispy Chicken Wrap",
+    tag: "Quick Recipe",
+    caption: "High protein, zero fuss, street-food taste right at home. Save this for tonight! #Food #LikeApp",
+    sound: "Kitchen Groove • Upbeat",
+    bg: "radial-gradient(circle at 30% 30%, #ea580c, #451a03 52%, #07070c)",
+    likes: 18550,
+    liked: false,
+    saved: false,
+    following: false,
+    poll: {
+      question: "Spice level?",
+      voted: null,
+      options: [
+        { label: "Extra Spicy 🌶️", votes: 73 },
+        { label: "Mild & Cheesy 🧀", votes: 27 }
+      ]
+    },
+    product: null,
+    comments: [
+      { user: "@fatima.h", text: "Trying this right now!" }
+    ]
+  }
+];
+
+let currentFilter = 'all';
+let activeReelId = null;
+let cart = [];
+let notifications = [
+  { icon: "👋", text: "Welcome to <b>Like App</b>! Scroll up/down to explore reels." },
+  { icon: "🗳️", text: "Unique feature: vote directly on <b>Live Polls</b> inside videos." },
+  { icon: "🛒", text: "Tap any <b>Shoppable Tag</b> to add products to your cart." }
+];
+
+function formatCount(n) {
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+  return String(n);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2100);
+}
+
+function addNotif(icon, text) {
+  notifications.unshift({ icon, text });
+  renderInbox();
+}
+
+function renderFeed() {
+  const feed = document.getElementById('feed');
+  const filtered = reels.filter(r => {
+    if (currentFilter === 'all') return true;
+    if (currentFilter === 'polls') return !!r.poll;
+    if (currentFilter === 'shop') return !!r.product;
+    return r.category === currentFilter;
+  });
+
+  if (filtered.length === 0) {
+    feed.innerHTML = `<div class="reel" style="justify-content:center;align-items:center;"><p style="color:var(--muted)">No reels in this category yet.</p></div>`;
+    return;
+  }
+
+  feed.innerHTML = filtered.map(r => {
+    let pollHtml = '';
+    if (r.poll) {
+      const total = r.poll.options.reduce((s, o) => s + o.votes, 0) || 1;
+      pollHtml = `
+        <div class="poll-card" onclick="event.stopPropagation()">
+          <div class="poll-title">🗳️ ${r.poll.question}</div>
+          ${r.poll.options.map((o, idx) => {
+            const pct = Math.round((o.votes / total) * 100);
+            const showBar = r.poll.voted !== null;
+            return `
+              <div class="poll-option" onclick="votePoll(${r.id}, ${idx})">
+                <div class="poll-fill" style="width:${showBar ? pct : 0}%"></div>
+                <span>${o.label}${r.poll.voted === idx ? ' ✓' : ''}</span>
+                <span>${showBar ? pct + '%' : 'Vote'}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>`;
+    }
+
+    const shopHtml = r.product ? `
+      <div class="shop-chip" onclick="event.stopPropagation(); addToCart(${r.id})">
+        <div class="shop-icon">${r.product.icon}</div>
+        <div class="shop-info">
+          <span class="shop-name">${r.product.name}</span>
+          <span class="shop-price">${r.product.price} • Tap to add</span>
+        </div>
+      </div>` : '';
+
+    return `
+      <article class="reel" data-id="${r.id}" onclick="handleReelTap(event, ${r.id})">
+        <div class="reel-progress"><div class="reel-progress-bar"></div></div>
+        <div class="reel-bg">
+          ${r.videoUrl ? `<video class="reel-video" src="${r.videoUrl}" autoplay loop muted playsinline></video>` : `<div class="reel-visual" style="background:${r.bg}"></div>`}
+          <div class="reel-scrim"></div>
+        </div>
+
+        ${r.videoUrl ? '' : `
+        <div class="reel-stage">
+          <div class="stage-emoji">${r.emoji}</div>
+          <div class="stage-headline">${r.headline}</div>
+          <div class="stage-tag">${r.tag}</div>
+        </div>`}
+
+        <div class="action-rail" onclick="event.stopPropagation()">
+          <div class="avatar-wrap">
+            <div class="avatar" style="background:${r.avatarBg}">${r.avatar}</div>
+            <button class="follow-btn ${r.following ? 'following' : ''}" onclick="toggleFollow(${r.id})">
+              ${r.following ? '✓' : '+'}
+            </button>
+          </div>
+          <button class="rail-btn ${r.liked ? 'liked' : ''}" onclick="toggleLike(${r.id})">
+            <span class="icon-circle">${r.liked ? '❤️' : '🤍'}</span>
+            <span>${formatCount(r.likes)}</span>
+          </button>
+          <button class="rail-btn" onclick="openComments(${r.id})">
+            <span class="icon-circle">💬</span>
+            <span>${r.comments.length}</span>
+          </button>
+          <button class="rail-btn" onclick="sendGift(${r.id})">
+            <span class="icon-circle">🎁</span>
+            <span>Gift</span>
+          </button>
+          <button class="rail-btn ${r.saved ? 'saved' : ''}" onclick="toggleSave(${r.id})">
+            <span class="icon-circle">${r.saved ? '⭐' : '🔖'}</span>
+            <span>${r.saved ? 'Saved' : 'Save'}</span>
+          </button>
+          <button class="rail-btn" onclick="shareReel(${r.id})">
+            <span class="icon-circle">↗️</span>
+            <span>Share</span>
+          </button>
+          <div class="vinyl-disc" title="${r.sound}">♪</div>
+        </div>
+
+        <div class="reel-content">
+          ${pollHtml}
+          ${shopHtml}
+          <div class="creator-row">
+            <span class="creator-handle">${r.creator}</span>
+            ${r.verified ? '<span class="verified-dot">✓</span>' : ''}
+            <button class="speed-btn" onclick="event.stopPropagation(); cycleSpeed(this)">1x</button>
+          </div>
+          <div class="caption">${r.caption}</div>
+          <div class="sound-row">🎵 ${r.sound}</div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+let lastTap = 0;
+function handleReelTap(e, id) {
+  const now = Date.now();
+  const reelEl = e.currentTarget;
+  if (now - lastTap < 280) {
+    // double tap like + heart burst
+    const r = reels.find(x => x.id === id);
+    if (r && !r.liked) {
+      r.liked = true;
+      r.likes++;
+      addNotif("❤️", `You liked <b>${r.creator}</b>'s reel "${r.headline}"`);
+      renderFeed();
+      updateProfileStats();
+    }
+    const heart = document.createElement('div');
+    heart.className = 'heart-burst';
+    heart.textContent = '❤️';
+    const rect = reelEl.getBoundingClientRect();
+    heart.style.left = (e.clientX - rect.left) + 'px';
+    heart.style.top = (e.clientY - rect.top) + 'px';
+    reelEl.appendChild(heart);
+    setTimeout(() => heart.remove(), 750);
+  } else {
+    reelEl.classList.toggle('paused');
+  }
+  lastTap = now;
+}
+
+function filterFeed(cat, btn) {
+  currentFilter = cat;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderFeed();
+}
+
+function toggleLike(id) {
+  const r = reels.find(x => x.id === id);
+  r.liked = !r.liked;
+  r.likes += r.liked ? 1 : -1;
+  if (r.liked) addNotif("❤️", `You liked <b>${r.creator}</b>'s reel.`);
+  renderFeed();
+  updateProfileStats();
+}
+
+function toggleSave(id) {
+  const r = reels.find(x => x.id === id);
+  r.saved = !r.saved;
+  showToast(r.saved ? 'Saved to your Profile ⭐' : 'Removed from Saved');
+  renderFeed();
+  updateProfileStats();
+}
+
+function toggleFollow(id) {
+  const r = reels.find(x => x.id === id);
+  r.following = !r.following;
+  showToast(r.following ? `Following ${r.creator}` : `Unfollowed ${r.creator}`);
+  if (r.following) addNotif("👤", `You started following <b>${r.creator}</b>.`);
+  renderFeed();
+  updateProfileStats();
+}
+
+function votePoll(id, idx) {
+  const r = reels.find(x => x.id === id);
+  if (!r || !r.poll) return;
+  if (r.poll.voted !== null) {
+    showToast('You already voted in this poll');
+    return;
+  }
+  r.poll.voted = idx;
+  r.poll.options[idx].votes += 1;
+  addNotif("🗳️", `You voted "${r.poll.options[idx].label}" on <b>${r.creator}</b>'s poll.`);
+  showToast('Vote recorded! ✓');
+  renderFeed();
+}
+
+function addToCart(id) {
+  const r = reels.find(x => x.id === id);
+  if (!r || !r.product) return;
+  cart.push(r.product);
+  document.getElementById('cartCount').textContent = cart.length;
+  addNotif("🛒", `Added <b>${r.product.name}</b> to your cart.`);
+  showToast(`${r.product.name} added to cart!`);
+}
+
+function openCart() {
+  const list = document.getElementById('cartItems');
+  if (cart.length === 0) {
+    list.innerHTML = `<div class="comment-item" style="color:var(--muted)">Your cart is empty. Tap a shoppable chip on any reel!</div>`;
+  } else {
+    list.innerHTML = cart.map(item => `
+      <div class="comment-item"><b>${item.icon} ${item.name}</b>${item.price}</div>
+    `).join('');
+  }
+  document.getElementById('cartSheet').classList.add('open');
+}
+
+function checkoutCart() {
+  if (cart.length === 0) return showToast('Cart is empty!');
+  cart = [];
+  document.getElementById('cartCount').textContent = '0';
+  closeSheet('cartSheet');
+  showToast('Demo order placed! 🎉');
+  addNotif("🎉", "Your demo Like Shop order was confirmed!");
+}
+
+function openComments(id) {
+  activeReelId = id;
+  const r = reels.find(x => x.id === id);
+  document.getElementById('commentsTitle').textContent = `Comments (${r.comments.length})`;
+  document.getElementById('commentsList').innerHTML = r.comments.map(c =>
+    `<div class="comment-item"><b>${c.user}</b>${c.text}</div>`
+  ).join('');
+  document.getElementById('commentsSheet').classList.add('open');
+}
+
+function submitComment(e) {
+  e.preventDefault();
+  const input = document.getElementById('commentInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const r = reels.find(x => x.id === activeReelId);
+  r.comments.push({ user: "@saifullah_like", text });
+  input.value = '';
+  addNotif("💬", `You commented on <b>${r.creator}</b>'s reel.`);
+  openComments(activeReelId);
+  renderFeed();
+}
+
+function openCreate() {
+  document.getElementById('createSheet').classList.add('open');
+}
+
+function publishReel() {
+  const headline = document.getElementById('newTitle').value.trim();
+  const caption = document.getElementById('newCaption').value.trim() || 'Posted on Like App! #New';
+  const pollQ = document.getElementById('newPoll').value.trim();
+  const videoInput = document.getElementById('newVideo');
+  const videoUrl = videoInput && videoInput.files && videoInput.files[0]
+    ? URL.createObjectURL(videoInput.files[0])
+    : null;
+  if (!headline) return showToast('Please enter a headline');
+
+  reels.unshift({
+    id: Date.now(),
+    creator: "@saifullah_like",
+    avatar: "S",
+    avatarBg: "linear-gradient(135deg,#ff2e63,#7c3aed)",
+    verified: true,
+    category: pollQ ? "polls" : "skills",
+    emoji: "🚀",
+    headline,
+    tag: "Just Posted",
+    caption,
+    sound: "Original Audio • @saifullah_like",
+    bg: "radial-gradient(circle at 30% 20%, #ff2e63, #3b0764 55%, #07070c)",
+    videoUrl,
+    likes: 1,
+    liked: true,
+    saved: false,
+    following: true,
+    poll: pollQ ? {
+      question: pollQ,
+      voted: null,
+      options: [{ label: "Yes 🔥", votes: 1 }, { label: "Maybe 👀", votes: 0 }]
+    } : null,
+    product: null,
+    comments: []
+  });
+
+  document.getElementById('newTitle').value = '';
+  document.getElementById('newCaption').value = '';
+  document.getElementById('newPoll').value = '';
+  closeSheet('createSheet');
+  currentFilter = 'all';
+  switchTab('home');
+  renderFeed();
+  document.getElementById('feed').scrollTop = 0;
+  updateProfileStats();
+  addNotif("🚀", `Your new reel <b>"${headline}"</b> is live!`);
+  showToast('Published to Like App! 🚀');
+}
+
+function shareReel(id) {
+  const r = reels.find(x => x.id === id);
+  showToast(`Link copied for ${r.creator} ↗️`);
+}
+
+function closeSheet(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function closeIfBackdrop(e, id) {
+  if (e.target.id === id) closeSheet(id);
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(`view-${tab}`).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('topBar').style.display = tab === 'home' ? 'flex' : 'none';
+  if (tab === 'explore') renderExplore();
+  if (tab === 'inbox') renderInbox();
+  if (tab === 'profile') updateProfileStats();
+}
+
+function renderExplore() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  const grid = document.getElementById('exploreGrid');
+  const list = reels.filter(r =>
+    r.headline.toLowerCase().includes(q) ||
+    r.caption.toLowerCase().includes(q) ||
+    r.creator.toLowerCase().includes(q)
+  );
+  grid.innerHTML = list.map(r => `
+    <div class="explore-card" style="background:${r.bg}" onclick="switchTab('home')">
+      <div class="e-emoji">${r.emoji}</div>
+      <div>
+        <div class="e-title">${r.headline}</div>
+        <div class="e-meta">${r.creator} • ${formatCount(r.likes)} likes</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderInbox() {
+  document.getElementById('notifList').innerHTML = notifications.map(n => `
+    <div class="notif-item">
+      <div class="notif-dot">${n.icon}</div>
+      <div>${n.text}</div>
+    </div>
+  `).join('');
+}
+
+function updateProfileStats() {
+  const likedCount = reels.filter(r => r.liked).length;
+  const followingCount = 12 + reels.filter(r => r.following).length;
+  document.getElementById('statLikes').textContent = likedCount;
+  document.getElementById('statFollowing').textContent = followingCount;
+
+  const savedOrLiked = reels.filter(r => r.liked || r.saved);
+  const pg = document.getElementById('profileGrid');
+  if (savedOrLiked.length === 0) {
+    pg.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);font-size:13px;">Like or save any reel to see it here.</div>`;
+  } else {
+    pg.innerHTML = savedOrLiked.map(r => `
+      <div class="explore-card" style="background:${r.bg}" onclick="switchTab('home')">
+        <div class="e-emoji">${r.emoji}</div>
+        <div>
+          <div class="e-title">${r.headline}</div>
+          <div class="e-meta">${r.liked ? '❤️ Liked' : ''} ${r.saved ? '⭐ Saved' : ''}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+let coins = 250;
+function sendGift(id) {
+  if (coins < 10) return showToast('Not enough coins! 🪙');
+  coins -= 10;
+  document.getElementById('coinCount').textContent = coins;
+  const r = reels.find(x => x.id === id);
+  showToast(`Sent 🎁 10 Coins to ${r.creator}!`);
+  addNotif("🎁", `You sent a <b>10-coin gift</b> to <b>${r.creator}</b>!`);
+}
+
+function cycleSpeed(btn) {
+  const speeds = ['1x', '1.5x', '2x'];
+  const next = speeds[(speeds.indexOf(btn.textContent) + 1) % speeds.length];
+  btn.textContent = next;
+  const video = btn.closest('.reel').querySelector('video');
+  if (video) video.playbackRate = parseFloat(next);
+  showToast(`Playback speed: ${next}`);
+}
+
+document.addEventListener('keydown', (e) => {
+  const feed = document.getElementById('feed');
+  if (!document.getElementById('view-home').classList.contains('active')) return;
+  if (e.key === 'ArrowDown') feed.scrollBy({ top: feed.clientHeight, behavior: 'smooth' });
+  if (e.key === 'ArrowUp') feed.scrollBy({ top: -feed.clientHeight, behavior: 'smooth' });
+});
+
+renderFeed();
+renderInbox();
+updateProfileStats();
+</script>
+</body>
+</html>
