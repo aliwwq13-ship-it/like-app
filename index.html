@@ -39,6 +39,7 @@
     position: relative;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     max-width: 430px;
     max-height: 900px;
     background: var(--bg);
@@ -582,15 +583,18 @@
   .bottom-nav {
     position: absolute;
     bottom: 0; left: 0; right: 0;
-    height: 68px;
-    background: rgba(10, 10, 18, 0.92);
+    min-height: 68px;
+    background: rgba(10, 10, 18, 0.96);
     backdrop-filter: blur(18px);
-    border-top: 1px solid rgba(255,255,255,0.1);
+    border-top: 1px solid rgba(255,255,255,0.14);
     display: flex;
     align-items: center;
     justify-content: space-around;
-    z-index: 30;
-    padding-bottom: 6px;
+    z-index: 35;
+    padding: 6px 0 max(8px, env(safe-area-inset-bottom));
+  }
+  @media (max-width: 499px) {
+    .bottom-nav { position: fixed; }
   }
   .nav-btn {
     background: none;
