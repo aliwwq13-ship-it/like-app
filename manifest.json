@@ -1,0 +1,19 @@
+{
+  "name": "Like App",
+  "short_name": "Like App",
+  "description": "Next-level short-video app with live polls, shoppable reels, and real video uploads.",
+  "start_url": "/like-app/",
+  "scope": "/like-app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070c",
+  "theme_color": "#07070c",
+  "icons": [
+    {
+      "src": "/like-app/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

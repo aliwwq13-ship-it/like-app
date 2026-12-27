@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#07070c" />
+<link rel="manifest" href="/like-app/manifest.json" />
+<link rel="icon" href="/like-app/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/like-app/icon.svg" />
 <title>Like App — Next-Level Short Video</title>
 <style>
   :root {
@@ -749,6 +753,7 @@
         <span>Like App</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
+        <button id="installBtn" class="cart-pill" style="background:linear-gradient(135deg,#ff2e63,#7c3aed);border:none;" onclick="installApp()">📲 Install</button>
         <span class="coin-pill">🪙 <span id="coinCount">250</span></span>
         <button class="cart-pill" onclick="openCart()">
           🛒 Cart <span id="cartCount" class="cart-count">0</span>
@@ -1402,6 +1407,36 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown') feed.scrollBy({ top: feed.clientHeight, behavior: 'smooth' });
   if (e.key === 'ArrowUp') feed.scrollBy({ top: -feed.clientHeight, behavior: 'smooth' });
 });
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/like-app/sw.js').catch(() => {});
+}
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+if (window.matchMedia('(display-mode: standalone)').matches) {
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'none';
+}
+
+async function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      showToast('Like App installed! 🎉');
+      const btn = document.getElementById('installBtn');
+      if (btn) btn.style.display = 'none';
+    }
+    deferredPrompt = null;
+  } else {
+    showToast('Chrome menu (⋮) → "Add to Home screen" / "Install app" tap karein 📲');
+  }
+}
 
 renderFeed();
 renderInbox();
